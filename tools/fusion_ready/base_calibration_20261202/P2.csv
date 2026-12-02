@@ -1,0 +1,2 @@
+point_id,split,camera_frame,robot_frame,u,v,camera_x_m,camera_y_m,camera_z_m,robot_x_m,robot_y_m,robot_z_m,robot_rx_rad,robot_ry_rad,robot_rz_rad,depth_std_mm
+P2,fit,kinect_front_depth_optical_frame,base,286,270,0.1782,0.4080,2.3279,-0.15578,-0.36892,-0.01689,2.200,-2.226,0.158,1.7
