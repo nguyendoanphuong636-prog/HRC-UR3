@@ -1,0 +1,5 @@
+bag,local_parent,description,duration_s,front_skeleton_count,back_skeleton_count
+base_link_one_person_static_20261212_110337,~/ur3_experiment_data,one person static,28.764,193,197
+03_kiem_tra_overlay_20261212_112925,~/ur3_experiment_data/bao_cao_20261212,stereo viewpoint and joint overlays,23.863,166,165
+04_kiem_tra_co_tay_depth_20261212_113353,~/ur3_experiment_data/bao_cao_20261212,paired wrist overlays depth and joints,13.937,72,77
+05_che_khuat_co_tay_trai_20261212_114655,~/ur3_experiment_data/bao_cao_20261212,left wrist occlusion and source switching,29.216,195,197

@@ -1,0 +1,16 @@
+{
+  "description": "Ngoai suy toa do diem tu camera truoc sang Base cua tay day, uoc luong tu P1-P6 cua phien 02/12 va tai tinh 12/12/2026.",
+  "input_frame": "kinect_front_depth_optical_frame",
+  "target_frame": "base",
+  "input_point_operation_before_rotation": "negate_x",
+  "formula": "p_base = R @ [-x, y, z] + t_m",
+  "R": [
+    [-0.025576911160185956, -0.7464334279279092, 0.6649683896902878],
+    [-0.9994462338466401, 0.0332564352301277, -0.0011113800211395852],
+    [-0.021284906982907414, -0.664628578371089, -0.746870675249172]
+  ],
+  "t_m": [-1.4004158674319513, -0.5520510104091976, 1.985792779037947],
+  "fit_rmse_mm": 7.01,
+  "independent_check_errors_mm": {"P8": 4.61, "P9": 11.55, "P10": 48.62},
+  "base_to_base_link": {"translation_m": [0, 0, 0], "quaternion_xyzw": [0, 0, 1, 0]}
+}
