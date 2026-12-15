@@ -53,6 +53,7 @@ class Pose2DNode(Node):
         self.declare_parameter('max_fps', 6.0)
         self.declare_parameter('min_visibility', 0.4)
         self.declare_parameter('publish_overlay', True)
+        self.declare_parameter('input_mirrored', False)
 
         topic = str(self.get_parameter('image_topic').value)
         prefix = str(self.get_parameter('output_prefix').value).rstrip('/')
@@ -61,6 +62,7 @@ class Pose2DNode(Node):
         self.max_fps = max(0.2, float(self.get_parameter('max_fps').value))
         self.min_visibility = float(self.get_parameter('min_visibility').value)
         self.publish_overlay = bool(self.get_parameter('publish_overlay').value)
+        self.input_mirrored = bool(self.get_parameter('input_mirrored').value)
         if not os.path.isfile(model):
             raise FileNotFoundError(f'MediaPipe task model missing: {model}')
 
@@ -84,7 +86,10 @@ class Pose2DNode(Node):
         self.latest_detected: bool = False
         self.frames_seen: int = 0
         self.frames_processed: int = 0
-        self.get_logger().info(f'Pose2D read-only input={topic}, output={prefix}, model={model}, max_fps={self.max_fps}')
+        self.get_logger().info(
+            f'Pose2D read-only input={topic}, output={prefix}, model={model}, '
+            f'max_fps={self.max_fps}, input_mirrored={self.input_mirrored}'
+        )
 
     def on_image(self, msg: Image) -> None:
         now = time.monotonic()
@@ -95,7 +100,8 @@ class Pose2DNode(Node):
         self.last_processed = now
         try:
             rgb = bgra_or_rgba_to_rgb(msg, self.max_width)
-            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+            inference_rgb = cv2.flip(rgb, 1) if self.input_mirrored else rgb
+            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=inference_rgb)
             ms = header_ms(msg)
             if ms <= 0:
                 ms = int(time.time() * 1000)
@@ -115,8 +121,10 @@ class Pose2DNode(Node):
             if idx >= len(landmarks):
                 continue
             item = landmarks[idx]
+            # Restore the original pixel grid for the registered depth lookup.
+            x_norm = 1.0 - float(item.x) if self.input_mirrored else float(item.x)
             keypoints.append({
-                'id': idx, 'x_norm': float(item.x), 'y_norm': float(item.y),
+                'id': idx, 'x_norm': x_norm, 'y_norm': float(item.y),
                 'visibility': float(item.visibility or 0.0),
                 'presence': float(item.presence or 0.0),
             })
@@ -127,12 +135,13 @@ class Pose2DNode(Node):
             'stamp_nanosec': int(msg.header.stamp.nanosec),
             'frame_id': msg.header.frame_id,
             'image_width': int(msg.width), 'image_height': int(msg.height),
+            'input_mirrored': self.input_mirrored,
             'detected': detected, 'landmarks': keypoints,
             'warning': 'NORMALIZED_2D_ONLY_NOT_METERS_NOT_BASE_LINK',
         }
         self.json_pub.publish(String(data=json.dumps(payload, separators=(',', ':'))))
         if self.publish_overlay and self.overlay_pub.get_subscription_count() > 0:
-            annotated = self.make_overlay(rgb, landmarks)
+            annotated = self.make_overlay(rgb, keypoints)
             overlay_msg = Image()
             overlay_msg.header = msg.header
             overlay_msg.height, overlay_msg.width = annotated.shape[:2]
@@ -142,19 +151,17 @@ class Pose2DNode(Node):
             overlay_msg.data = annotated.tobytes()
             self.overlay_pub.publish(overlay_msg)
 
-    def make_overlay(self, rgb: np.ndarray, landmarks) -> np.ndarray:
+    def make_overlay(self, rgb: np.ndarray, keypoints) -> np.ndarray:
         bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
         h, w = bgr.shape[:2]
         visible = {}
-        for idx in LANDMARK_IDS:
-            if idx >= len(landmarks):
+        for point in keypoints:
+            if point['visibility'] < self.min_visibility:
                 continue
-            p = landmarks[idx]
-            if float(p.visibility or 0.0) < self.min_visibility:
+            x_norm, y_norm = point['x_norm'], point['y_norm']
+            if not (0.0 <= x_norm <= 1.0 and 0.0 <= y_norm <= 1.0):
                 continue
-            if not (0.0 <= p.x <= 1.0 and 0.0 <= p.y <= 1.0):
-                continue
-            visible[idx] = (int(p.x * (w - 1)), int(p.y * (h - 1)))
+            visible[point['id']] = (int(x_norm * (w - 1)), int(y_norm * (h - 1)))
         for i, j in LINES:
             if i in visible and j in visible:
                 cv2.line(bgr, visible[i], visible[j], (20, 220, 255), 2)

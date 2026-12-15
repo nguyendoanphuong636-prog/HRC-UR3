@@ -14,6 +14,7 @@ def generate_launch_description():
         'model': str(ws / 'models/pose_landmarker_lite.task'),
         'front_serial': '501294742442',
         'back_serial': '000441552747',
+        'input_mirrored': 'true',
     }
     actions = [DeclareLaunchArgument(k, default_value=v) for k, v in defaults.items()]
     for cam in ('front', 'back'):
@@ -32,6 +33,7 @@ def generate_launch_description():
             '-p', 'output_prefix:=' + prefix + '/pose2d',
             '-p', ['model_path:=', LaunchConfiguration('model')],
             '-p', 'max_width:=384', '-p', 'max_fps:=8.0',
+            '-p', ['input_mirrored:=', LaunchConfiguration('input_mirrored')],
             '-p', 'publish_overlay:=true'], output='screen'))
         actions.append(ExecuteProcess(cmd=[
             LaunchConfiguration('pose_python'), '-m', 'ur3_pose_tracking_3d.node',

@@ -9,7 +9,7 @@ import numpy as np
 from UR3_chan_doan_cap_lech_bag20 import DEFAULT_BAG, TORSO_IDS
 from UR3_lam_muot_khi_doi_nguon import step_mm
 from UR3_so_sanh_do_tin_cay_bag20 import summarize, wrist_score
-from UR3_so_sanh_lam_muot import displacement_mm, load_pairs, select_source
+from UR3_so_sanh_lam_muot import WRIST_ID, displacement_mm, load_pairs, select_source
 
 CAMERAS = ("front", "back")
 FRONT_MIN_Y = 0.46
@@ -32,7 +32,7 @@ def torso_y(payload):
     return float(np.median(list(positions.values()))) if len(positions) >= 2 else None
 
 
-def read_landmarks(bag, frames):
+def read_landmarks(bag, frames, *, wrist_id=WRIST_ID):
     import rosbag2_py
     from rclpy.serialization import deserialize_message
     from std_msgs.msg import String
@@ -54,14 +54,14 @@ def read_landmarks(bag, frames):
             continue
         stamp = seconds * 10**9 + ns
         anchors[camera][stamp] = torso_y(payload)
-        score = wrist_score(payload)
+        score = wrist_score(payload, wrist_id=wrist_id)
         if score is not None:
             scores[camera][stamp] = score
         counts[camera] += 1
     return anchors, scores, counts
 
 
-def gate(pairs, anchors, min_y):
+def gate(pairs, anchors, min_y, *, wrist_id=WRIST_ID):
     gated, decisions = [], []
     for pair in pairs:
         points, status = [], []
@@ -70,7 +70,7 @@ def gate(pairs, anchors, min_y):
         ):
             y = anchors[i].get(stamp)
             if point is None:
-                label = "thiếu ID 16 3D"
+                label = f"thiếu ID {wrist_id} 3D"
             elif y is None:
                 label = "thiếu điểm thân"
             elif y < min_y[i]:

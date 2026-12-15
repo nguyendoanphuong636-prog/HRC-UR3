@@ -15,11 +15,11 @@ DEFAULT_FOLDER = Path.home() / "ur3_experiment_data/bao_cao_20261214"
 BAG_PATTERN = "20_che_khuat_co_do_tin_cay_*"
 
 
-def wrist_score(payload):
+def wrist_score(payload, *, wrist_id=WRIST_ID):
     if not payload["detected"]:
         return None
     for landmark in payload["landmarks"]:
-        if landmark["id"] != WRIST_ID:
+        if landmark["id"] != wrist_id:
             continue
         visibility = float(landmark["visibility"])
         presence = float(landmark["presence"])

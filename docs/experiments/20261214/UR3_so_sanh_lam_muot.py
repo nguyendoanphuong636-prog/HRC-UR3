@@ -31,7 +31,7 @@ class Sample(NamedTuple):
     position: np.ndarray | None
 
 
-def load_pairs(bag, pair_config, base_config):
+def load_pairs(bag, pair_config, base_config, *, wrist_id=WRIST_ID):
     import rosbag2_py
     from geometry_msgs.msg import PoseArray
     from rclpy.serialization import deserialize_message
@@ -51,7 +51,7 @@ def load_pairs(bag, pair_config, base_config):
     pair_t = np.asarray(pair_config["t"])
     base_r = np.asarray(base_config["R"])
     base_t = np.asarray(base_config["t_m"])
-    wrist = list(JOINT_IDS).index(WRIST_ID)
+    wrist = JOINT_IDS.index(wrist_id)
     topics = {
         "/kinect_front/human_skeleton_depth": 0,
         "/kinect_back/human_skeleton_depth": 1,
